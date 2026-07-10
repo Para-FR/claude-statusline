@@ -99,9 +99,25 @@ fi
 seg_ctx=""
 if [ -n "$ctx_pct" ]; then
   ctx_int=$(printf '%.0f' "$ctx_pct")
-  c=$(pct_color "$ctx_int")
   b=$(mini_bar "$ctx_int")
-  seg_ctx="\033[${c}m${b}\033[0m \033[90mctx\033[0m ${ctx_int}%"
+  if [ "$ctx_int" -gt 70 ] 2>/dev/null; then
+    # >70%: blink to force a compact. The blink comes from toggling the
+    # segment each whole second (even/odd), so it animates in GPU terminals
+    # that ignore the ANSI blink attribute (Warp). Needs statusLine.refreshInterval=1.
+    # SGR 5 (blink) is kept for terminals that do honor it. Same visible text
+    # in both states, so downstream segments never shift.
+    if [ $(( $(date +%s) % 2 )) -eq 0 ]; then
+      seg_ctx="\033[1;5;97;41m${b} ctx ${ctx_int}%\033[0m"
+    else
+      seg_ctx="\033[1;31m${b} ctx ${ctx_int}%\033[0m"
+    fi
+  elif [ "$ctx_int" -ge 60 ] 2>/dev/null; then
+    # 60-70%: distinct warn color (orange) - think about compacting soon.
+    seg_ctx="\033[1;38;5;208m${b}\033[0m \033[90mctx\033[0m \033[1;38;5;208m${ctx_int}%\033[0m"
+  else
+    c=$(pct_color "$ctx_int")
+    seg_ctx="\033[${c}m${b}\033[0m \033[90mctx\033[0m ${ctx_int}%"
+  fi
 fi
 
 seg_cost=""
