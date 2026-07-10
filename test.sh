@@ -20,3 +20,7 @@ echo ""
 echo "=== Test 5: JSON vide ==="
 echo '{}' | sh "$SCRIPT"
 echo ""
+
+echo "=== Test 6: Contexte a 65% (alerte orange) ==="
+echo '{"workspace":{"current_dir":"/Users/adev/projects/orvi"},"model":{"display_name":"Opus 4.8"},"context_window":{"used_percentage":65.0},"rate_limits":{"five_hour":{"used_percentage":20.0}}}' | sh "$SCRIPT"
+echo ""
