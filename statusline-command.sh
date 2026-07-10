@@ -15,11 +15,14 @@ eval "$(echo "$input" | jq -r '
   "lines_add="   + (.cost.total_lines_added // empty | tostring | @sh),
   "lines_del="   + (.cost.total_lines_removed // empty | tostring | @sh),
   "wt_name="     + (.worktree.name // empty | tostring | @sh),
-  "ag_name="     + (.agent.name // empty | tostring | @sh)
+  "ag_name="     + (.agent.name // empty | tostring | @sh),
+  "session_id="  + (.session_id // empty | @sh),
+  "api_ms="      + (.cost.total_api_duration_ms // empty | tostring | @sh)
 ' 2>/dev/null)"
 
 user=$(whoami)
 base=$(basename "$user_dir")
+now=$(date +%s)
 
 # --- Helpers ---
 
@@ -130,20 +133,56 @@ if [ -n "$seven_pct" ]; then
   fi
 fi
 
+# --- Idle : temps depuis la derniere reponse ---
+# total_api_duration_ms n'avance que quand le modele travaille. On memorise sa
+# derniere valeur et l'instant du dernier changement (par session). Tant qu'elle
+# ne bouge pas, la session est inactive : idle = now - anchor.
+idle_sec=0
+if [ -n "$api_ms" ] && [ -n "$session_id" ]; then
+  api_int=$(printf '%.0f' "$api_ms")
+  state="$HOME/.claude/.sl-idle-${session_id}"
+  prev_api=""
+  anchor=""
+  [ -f "$state" ] && read prev_api anchor < "$state" 2>/dev/null
+  if [ "$api_int" != "$prev_api" ] || [ -z "$anchor" ]; then
+    anchor=$now
+  fi
+  printf '%s %s\n' "$api_int" "$anchor" > "$state" 2>/dev/null
+  idle_sec=$(( now - anchor ))
+  [ "$idle_sec" -lt 0 ] 2>/dev/null && idle_sec=0
+fi
+idle_min=$(( idle_sec / 60 ))
+
 seg_dur=""
+sess_str=""
+session_shown=0
 if [ -n "$duration_ms" ]; then
   dur_int=$(printf '%.0f' "$duration_ms")
   if [ "$dur_int" -gt 600000 ] 2>/dev/null; then
+    session_shown=1
     total_sec=$((dur_int / 1000))
     total_min=$((total_sec / 60))
     if [ "$total_min" -ge 60 ]; then
       h=$((total_min / 60))
       m=$((total_min % 60))
-      seg_dur="\033[90m${h}h$(printf '%02d' "$m")m\033[0m"
+      sess_str="${h}h$(printf '%02d' "$m")m"
     else
-      seg_dur="\033[90m${total_min}m\033[0m"
+      sess_str="${total_min}m"
     fi
   fi
+fi
+
+# Idle > 5 min : clignote en rouge (alternance seconde paire/impaire, meme texte
+# visible dans les deux etats donc pas de decalage). Sinon l'idle n'apparait pas.
+if [ "$idle_sec" -gt 300 ] 2>/dev/null; then
+  if [ $(( now % 2 )) -eq 0 ]; then bc="\033[1;5;97;41m"; else bc="\033[1;31m"; fi
+  if [ "$session_shown" -eq 1 ]; then
+    seg_dur="\033[90m${sess_str}\033[0m ${bc}(+${idle_min}m)\033[0m"
+  else
+    seg_dur="${bc}+${idle_min}m\033[0m"
+  fi
+elif [ "$session_shown" -eq 1 ]; then
+  seg_dur="\033[90m${sess_str}\033[0m"
 fi
 
 seg_lines=""
