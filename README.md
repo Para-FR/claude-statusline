@@ -22,6 +22,7 @@ Personnalisez la status line de Claude Code avec un layout qui s'adapte automati
 
 | Segment | Description |
 |---|---|
+| **Modele** | Nom du modele actif, avec le suffixe de contexte entre parentheses retire (`Opus 4.8 (1M context)` -> `Opus 4.8`) |
 | **Peak / Off-Peak** | 8h-14h ET en semaine = Peak (usage se consomme plus vite) |
 | **Rate limit 5h** | Barre de progression avec couleur vert/jaune/rouge |
 | **Rate limit 7j** | Apparait seulement quand > 50% |

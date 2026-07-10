@@ -20,3 +20,7 @@ echo ""
 echo "=== Test 5: JSON vide ==="
 echo '{}' | sh "$SCRIPT"
 echo ""
+
+echo "=== Test 6: Suffixe de contexte entre parentheses (doit afficher 'Opus 4.8') ==="
+echo '{"workspace":{"current_dir":"/Users/adev/projects/orvi"},"model":{"display_name":"Opus 4.8 (1M context)"},"context_window":{"used_percentage":20.0}}' | sh "$SCRIPT"
+echo ""

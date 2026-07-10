@@ -6,7 +6,7 @@ input=$(cat)
 # --- Bulk JSON extraction (single jq call) ---
 eval "$(echo "$input" | jq -r '
   "user_dir="    + (.workspace.current_dir // .cwd // "~" | @sh),
-  "model_name="  + (.model.display_name // .model.id // "Claude" | @sh),
+  "model_name="  + ((.model.display_name // .model.id // "Claude") | gsub("\\s*\\([^)]*\\)\\s*$"; "") | @sh),
   "ctx_pct="     + (.context_window.used_percentage // empty | tostring | @sh),
   "five_pct="    + (.rate_limits.five_hour.used_percentage // empty | tostring | @sh),
   "seven_pct="   + (.rate_limits.seven_day.used_percentage // empty | tostring | @sh),
