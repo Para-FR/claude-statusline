@@ -20,3 +20,10 @@ echo ""
 echo "=== Test 5: JSON vide ==="
 echo '{}' | sh "$SCRIPT"
 echo ""
+
+echo "=== Test 6: Idle > 5 min (alerte +Xm clignotante) ==="
+# pre-remplit l'etat pour simuler une session inactive depuis ~6 min
+printf '500000 %s\n' "$(( $(date +%s) - 400 ))" > "$HOME/.claude/.sl-idle-TESTIDLE"
+echo '{"workspace":{"current_dir":"/Users/adev/projects/orvi"},"model":{"display_name":"Opus 4.8"},"context_window":{"used_percentage":20.0},"cost":{"total_duration_ms":3600000,"total_api_duration_ms":500000},"session_id":"TESTIDLE"}' | sh "$SCRIPT"
+rm -f "$HOME/.claude/.sl-idle-TESTIDLE"
+echo ""
